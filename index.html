@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Casa Inteligente - ARM64</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Librerías externas por CDN (funcionan directo en iPad sin instalar nada) -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- BARRA DE PRUEBAS PARA IPAD (Se oculta cuando MODO_SIMULACION = false) -->
+  <div id="sim-panel" class="sim-bar">
+    <strong>Simulador iPad:</strong>
+    <button onclick="simularEstado('NORMAL')">NORMAL</button>
+    <button onclick="simularEstado('ADVERTENCIA')">ADVERTENCIA</button>
+    <button onclick="simularEstado('EMERGENCIA')">EMERGENCIA Gas</button>
+    <button onclick="simularLectura()">+ Lectura</button>
+    <button onclick="simularRFID()">+ RFID</button>
+  </div>
+
+  <!-- 1. ESTADO GLOBAL -->
+  <header class="header-bar">
+    <div id="global-banner" class="global-banner NORMAL">ESTADO GLOBAL DE LA CASA: NORMAL</div>
+  </header>
+
+  <!-- 2. PANEL PRINCIPAL EN TIEMPO REAL -->
+  <section class="grid">
+    <div class="card">
+      <h3>Monitoreo Ambiental (DHT)</h3>
+      <div class="big-val"><span id="val-temp">24.5</span> °C | <span id="val-hum">58</span> %</div>
+      <span class="badge ok" id="badge-dht">Rango Óptimo</span>
+    </div>
+
+    <div class="card">
+      <h3>Cisterna y Tinaco</h3>
+      <div class="row-item">Cisterna (Abajo): <span id="val-cisterna" class="badge ok">LLENO</span></div>
+      <div class="row-item">Tinaco (Arriba): <span id="val-tinaco" class="badge warn">VACÍO</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Detección de Gas / Humo</h3>
+      <div class="big-val"><span id="val-gas">180</span> ppm</div>
+      <span class="badge ok" id="state-gas">GAS_NORMAL</span>
+    </div>
+
+    <div class="card">
+      <h3>Garaje (Control ARM64)</h3>
+      <div class="big-val" id="state-garaje">Cerrado</div>
+      <small class="muted-text">Apertura solo por RFID • Sin control manual</small>
+    </div>
+
+    <div class="card">
+      <h3>Alarma Sonora</h3>
+      <div class="big-val" id="state-alarma">ALARMA_OFF</div>
+      <span class="badge" id="badge-alarma">En espera</span>
+    </div>
+
+    <!-- CONTROL ILUMINACIÓN EXTERIOR -->
+    <div class="card">
+      <h3>Iluminación Exterior</h3>
+      <div>LDR: <strong id="val-ldr">620</strong> | Luz: <strong id="state-luces">OFF</strong></div>
+      <div class="row-item">Modo: <span id="modo-luces" class="badge">AUTOMATICO</span></div>
+      <div class="controls">
+        <button class="btn-mode" onclick="cambiarModo('luces')">Cambiar Modo</button>
+        <button id="btn-luces" class="btn-power off" onclick="toggleActuador('luces')" disabled>Encender</button>
+      </div>
+    </div>
+
+    <!-- CONTROL VENTILACIÓN -->
+    <div class="card">
+      <h3>Sistema de Ventilación</h3>
+      <div>Estado: <strong id="state-vent">VENTILACION_OFF</strong></div>
+      <div class="row-item">Modo: <span id="modo-vent" class="badge">AUTOMATICO</span></div>
+      <div class="controls">
+        <button class="btn-mode" onclick="cambiarModo('ventilador')">Cambiar Modo</button>
+        <button id="btn-vent" class="btn-power off" onclick="toggleActuador('ventilador')" disabled>Encender</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. GRÁFICAS HISTÓRICAS -->
+  <section class="charts-grid">
+    <div class="card">
+      <h3>Histórico: Temperatura (°C) y Humedad (%)</h3>
+      <canvas id="chartAmbiental"></canvas>
+    </div>
+    <div class="card">
+      <h3>Histórico: Gas (MQ) y Luz (LDR)</h3>
+      <canvas id="chartGasLuz"></canvas>
+    </div>
+  </section>
+
+  <!-- 4. TABLAS DE HISTORIAL -->
+  <section class="tables-grid">
+    <div class="card">
+      <h3>Eventos y Alertas</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Hora</th><th>Origen</th><th>Detalle</th></tr></thead>
+          <tbody id="tbl-events"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Comandos Remotos</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Hora</th><th>Subsistema</th><th>Comando</th></tr></thead>
+          <tbody id="tbl-commands"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Accesos RFID</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Hora</th><th>UID / Usuario</th><th>Estado</th></tr></thead>
+          <tbody id="tbl-rfid"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
